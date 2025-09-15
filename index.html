@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sugar, Water, Apple</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #e85a79; /* Vibrant pink background */
+            background: linear-gradient(135deg, #e85a79 0%, #d63d6d 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        .container {
+            background-color: rgba(255, 255, 255, 0.8); /* Semi-transparent white */
+            padding: 2.5rem;
+            border-radius: 2rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+            transition: all 0.3s ease-in-out;
+            backdrop-filter: blur(5px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .game-button {
+            transition: transform 0.2s, box-shadow 0.2s;
+            background-color: #f796a5; /* Soft pink */
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .game-button:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+            background-color: #e85a79;
+        }
+
+        .info-box {
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 1.5rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            margin-top: 1.5rem;
+            text-align: left;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div id="game-container" class="container p-4 sm:p-8">
+        <!-- Responsive heading font size -->
+        <h1 class="text-3xl sm:text-4xl font-bold text-gray-800 mb-2">Select Sugar, Water or Apple</h1>
+        <!-- Responsive text font size -->
+        <p class="text-sm sm:text-base text-gray-600 mb-6">If you select item twice in a row, you lose.</p>
+
+        <!-- Buttons with flexible layout -->
+        <div class="flex justify-around w-full mb-8 space-x-2 sm:space-x-4">
+            <button id="sugar-btn" class="game-button text-4xl sm:text-6xl p-4 sm:p-6 rounded-full w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center transition-all duration-300 transform hover:scale-105" onclick="playGame('sugar')">
+                🍬
+            </button>
+            <button id="water-btn" class="game-button text-4xl sm:text-6xl p-4 sm:p-6 rounded-full w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center transition-all duration-300 transform hover:scale-105" onclick="playGame('water')">
+                💧
+            </button>
+            <button id="apple-btn" class="game-button text-4xl sm:text-6xl p-4 sm:p-6 rounded-full w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center transition-all duration-300 transform hover:scale-105" onclick="playGame('apple')">
+                🍎
+            </button>
+        </div>
+        
+        <!-- Responsive player/AI choice display -->
+        <div class="flex justify-around items-center mb-6 text-4xl sm:text-5xl w-full">
+            <div class="flex flex-col items-center">
+                <span class="text-pink-400">You:</span>
+                <span id="player-choice" class="text-gray-400">-</span>
+            </div>
+            <div class="text-4xl sm:text-5xl font-extrabold text-white">vs</div>
+            <div class="flex flex-col items-center">
+                <span class="text-blue-500">AI:</span>
+                <span id="computer-choice" class="text-gray-400">-</span>
+            </div>
+        </div>
+
+        <div id="message" class="text-sm sm:text-lg font-medium"></div>
+
+        <div class="info-box w-full">
+            <div class="text-lg font-semibold text-gray-700 mb-4 text-center">
+                <p>Score: <span id="player-score">0</span> - <span id="computer-score">0</span></p>
+            </div>
+            <div class="mt-4">
+                <p class="text-sm text-gray-500">Sugar count: <span id="sugar-count">0/3</span></p>
+                <p class="text-sm text-gray-500">Water count: <span id="water-count">0/3</span></p>
+                <p class="text-sm text-gray-500">Apple count: <span id="apple-count">0/3</span></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for game over -->
+    <div id="modal-overlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center transition-opacity duration-300 opacity-0 pointer-events-none">
+        <div id="game-over-box" class="bg-white p-6 rounded-3xl text-center shadow-lg transform transition-transform duration-300 scale-95" >
+            <p id="game-over-message" class="text-xl font-bold text-gray-800 mb-4"></p>
+            <button onclick="resetGame()" class="mt-4 bg-pink-400 text-white py-2 px-6 rounded-full hover:bg-pink-500 transition-colors">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        const choices = ['sugar', 'water', 'apple'];
+        let playerWins = 0;
+        let computerWins = 0;
+        let usage = { sugar: 0, water: 0, apple: 0 };
+        let lastPlayerChoice = null;
+        let lastComputerChoice = null;
+        let isGameOver = false;
+
+        const emojis = {
+            sugar: '🍬',
+            water: '💧',
+            apple: '🍎'
+        };
+
+        const winConditions = {
+            sugar: 'apple',
+            water: 'sugar',
+            apple: 'water'
+        };
+
+        const elements = {
+            playerChoice: document.getElementById('player-choice'),
+            computerChoice: document.getElementById('computer-choice'),
+            playerScore: document.getElementById('player-score'),
+            computerScore: document.getElementById('computer-score'),
+            message: document.getElementById('message'),
+            sugarCount: document.getElementById('sugar-count'),
+            waterCount: document.getElementById('water-count'),
+            appleCount: document.getElementById('apple-count'),
+            modalOverlay: document.getElementById('modal-overlay'),
+            gameOverMessage: document.getElementById('game-over-message'),
+            gameOverBox: document.getElementById('game-over-box')
+        };
+
+        function showMessage(msg, isError = false) {
+            elements.message.textContent = msg;
+            elements.message.className = 'text-lg font-medium mt-4';
+            if (isError) {
+                elements.message.classList.add('text-red-600');
+            } else {
+                elements.message.classList.add('text-gray-700');
+            }
+        }
+
+        function showGameOver(message) {
+            elements.gameOverMessage.textContent = message;
+            elements.modalOverlay.classList.remove('opacity-0', 'pointer-events-none');
+            elements.gameOverBox.classList.remove('scale-95');
+            isGameOver = true;
+        }
+
+        function updateCounts() {
+            elements.sugarCount.textContent = `${usage.sugar}/3`;
+            elements.waterCount.textContent = `${usage.water}/3`;
+            elements.appleCount.textContent = `${usage.apple}/3`;
+        }
+
+        function getComputerChoice() {
+            let choice;
+            do {
+                const randomIndex = Math.floor(Math.random() * choices.length);
+                choice = choices[randomIndex];
+            } while (choice === lastComputerChoice);
+            return choice;
+        }
+
+        function playGame(playerChoice) {
+            if (isGameOver) {
+                return;
+            }
+
+            // Check if item is used twice in a row
+            if (playerChoice === lastPlayerChoice) {
+                showGameOver('You used ' + playerChoice + ' twice in a row! You lose!');
+                return;
+            }
+
+            // Check if item count exceeds 3
+            if (usage[playerChoice] >= 3) {
+                showGameOver('You have used ' + playerChoice + ' 3 times! You lose!');
+                return;
+            }
+
+            usage[playerChoice]++;
+            updateCounts();
+            lastPlayerChoice = playerChoice;
+
+            const computerChoice = getComputerChoice();
+            lastComputerChoice = computerChoice;
+
+            elements.playerChoice.textContent = emojis[playerChoice];
+            elements.computerChoice.textContent = emojis[computerChoice];
+
+            let resultMessage = '';
+
+            if (playerChoice === computerChoice) {
+                resultMessage = "It's a tie!";
+            } else if (winConditions[playerChoice] === computerChoice) {
+                playerWins++;
+                const winningItem = playerChoice.charAt(0).toUpperCase() + playerChoice.slice(1);
+                resultMessage = `You win! ${winningItem} beats ${computerChoice}.`;
+            } else {
+                computerWins++;
+                const winningItem = computerChoice.charAt(0).toUpperCase() + computerChoice.slice(1);
+                resultMessage = `You lose! ${winningItem} beats ${playerChoice}.`;
+            }
+
+            showMessage(resultMessage);
+            elements.playerScore.textContent = playerWins;
+            elements.computerScore.textContent = computerWins;
+
+            if (playerWins >= 3) {
+                showGameOver('Congratulations! You won the game!');
+            } else if (computerWins >= 3) {
+                showGameOver('The AI won the game. Try again!');
+            }
+        }
+
+        function resetGame() {
+            playerWins = 0;
+            computerWins = 0;
+            usage = { sugar: 0, water: 0, apple: 0 };
+            lastPlayerChoice = null;
+            lastComputerChoice = null;
+            isGameOver = false;
+
+            elements.playerScore.textContent = playerWins;
+            elements.computerScore.textContent = computerWins;
+            elements.playerChoice.textContent = '-';
+            elements.computerChoice.textContent = '-';
+            showMessage('');
+            elements.modalOverlay.classList.add('opacity-0', 'pointer-events-none');
+            elements.gameOverBox.classList.add('scale-95');
+            updateCounts();
+        }
+
+        // Initial setup
+        updateCounts();
+    </script>
+</body>
+</html>
